@@ -1,0 +1,21 @@
+{
+  "name": "pulsar-music-engine",
+  "version": "1.0.0",
+  "description": "PULSAR — a neon local music engine. Multi-threaded scanner, SQLite index, Web Audio dual-deck playback with EQ / spatial / crossfade, and a beat-synced visualizer.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "demo": "node scripts/gen-demo-tracks.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "music-metadata": "^11.0.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.61.1"
+  }
+}
