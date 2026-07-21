@@ -1,8 +1,9 @@
-# ⚡ PULSAR // local music engine
+# ⚡ PULSAR//OS — tape deck edition
 
-A neon, beat-synced, scratch-a-vinyl local music player. Zero frameworks, zero
-native modules, one `npm install`, and it composes its own demo album if your
-music folder is empty.
+A retro-futurist local music player: CRT boot sequence, an audio-reactive
+WebGL shader sky, and a cassette deck with physically-correct spinning reels
+you can scratch. Zero frameworks, zero native modules, one `npm install`, and
+it composes its own demo album if your music folder is empty.
 
 ```
 npm install
@@ -21,9 +22,12 @@ and served straight from the index.
 ```
 ┌─────────────────────────────  BROWSER (mobile-first PWA-style UI)  ─────────────────────────────┐
 │                                                                                                 │
-│   app.js ── ui state · gestures · panels · media-session · localStorage persistence             │
-│   fx.js ── vinyl platter physics · liquid-morph play blob · procedural cover art · sparks       │
-│   visualizer.js ── FFT scenes (NEON BARS / ORBITAL RINGS / STARBURST) + bass-band beat          │
+│   app.js ── ui state · gestures · keyboard · panels · media-session · persistence               │
+│   deck.js ── cassette reel physics · VU needle springs · rotary volume knob ·                   │
+│              tilt parallax · CRT boot sequence                                                  │
+│   fx.js ── procedural synthwave cover art · spark bursts · toast                                │
+│   shader-viz.js ── raw WebGL fragment shader scenes (AURORA TAPE / PLASMA CORE /                │
+│                    WARP TUNNEL) fed live bass/mid/treble energies + bass-band beat              │
 │                    detector exported to CSS as --beat (whole UI pulses on the kick)             │
 │                                                                                                 │
 │   engine.js — dual-deck Web Audio graph:                                                        │
@@ -73,45 +77,53 @@ would buy nothing here but a build toolchain — the bottleneck is the disk, not
 the runtime.
 
 **Frontend — the raw Web Platform.**
-No framework can help you scratch a vinyl; the Web Audio API is the whole
+No framework can help you scratch a tape reel; the Web Audio API is the whole
 game. `MediaElementAudioSourceNode` decks stream (no full-file decode),
 biquad filters give a real parametric EQ with `getFrequencyResponse` drawing
 the actual transfer curve, `PannerNode` HRTF does genuine binaural 3D, and the
 convolver's impulse response is synthesized in ~15 lines instead of shipping
-samples. Fluid graphics come from compositor-friendly CSS transforms driven by
-two CSS variables (`--beat`, `--rot`) plus one full-screen canvas — 60fps on a
-phone with zero virtual-DOM overhead. Total frontend payload: ~40 KB of
-hand-written JS, no build step, instant load.
+samples. The background is one raw WebGL fullscreen-quad fragment shader fed
+live band energies — no three.js, no build step. Everything else animates via
+compositor-friendly CSS transforms driven by CSS variables (`--beat`,
+`--tilt-*`) — 60fps on a phone with zero virtual-DOM overhead, ~45 KB of
+hand-written JS.
 
 ## The toys
 
-- **Scratchable vinyl** — grab the platter: angular velocity maps to
-  `playbackRate` with pitch preserved off; backwards drags gate-chop reverse
-  seeks for the classic chirp. Release and it spins back up to 33⅓.
-- **Liquid-morph play button** — a goo-filtered SVG blob whose outline wobbles
-  on layered sines and flares on every detected beat; the glyph morphs
-  play⇄pause by path interpolation.
-- **3D flip card** — flip the deck to see TRACK INTEL: codec, container,
-  bitrate, sample rate, channel count, lossless badge.
+- **CRT boot sequence** — PULSAR//OS types out its kernel log (with your real
+  library stats) before the deck powers on. Tap to skip.
+- **The cassette** — reel packs obey conservation of tape: pack radii follow
+  `r = √(rMin² + k·(rMax² − rMin²))`, so the supply reel visibly drains into
+  the take-up reel as the track plays, and hub angular speed is `v/r` — the
+  skinny pack spins fast, the fat one crawls, just like real tape.
+- **Scratchable reels** — grab either reel: angular velocity maps to
+  `playbackRate` with pitch preservation off; backwards drags gate-chop
+  reverse seeks for the classic chirp.
+- **Analog VU meters** — spring-damped needle ballistics driven by real
+  per-channel RMS from a stereo splitter, with a peak LED in the red zone.
+- **WebGL shader sky** — AURORA TAPE (ribbon curtains lifted by bass), PLASMA
+  CORE (interference field), WARP TUNNEL (polar fly-through). All fed live
+  bass/mid/treble energies + the beat impulse.
 - **Beat-synced everything** — a rolling bass-energy detector drives `--beat`;
-  the vinyl glow, play-button flare, logo dot, and visualizer all ride the
-  same heartbeat.
-- **Visualizer scenes** — NEON BARS (mirrored spectrum skyline), ORBITAL
-  RINGS (radial spectrum + oscilloscope halo), STARBURST (beat-triggered
-  particle explosions). Cycle with the bars icon.
-- **5-band EQ** — drag the glowing knobs; the curve behind them is the real
-  combined biquad frequency response, not a decoration.
-- **SPACE // 3D field** — drag the dot around an XY pad to fly the mix around
-  your head (HRTF), with reverb + width sliders.
+  the shell glow, LED ring flare, and shader all ride the same heartbeat.
+- **Hardware transport** — chunky press-down buttons, an LED progress ring
+  around play, and a rotary volume knob (drag, scroll, or arrow keys).
+- **3D flip card** — flip the cassette for TRACK INTEL: codec, container,
+  bitrate, sample rate, channels, lossless badge.
+- **LED-ladder EQ** — drag the faders; the ladder lights per-band gain and the
+  curve behind them is the real combined biquad frequency response.
+- **SPATIAL RADAR** — drag the contact blip around a sweeping radar scope to
+  fly the mix around your head (HRTF), with reverb + width sliders.
 - **Crossfade / gapless** — toggle equal-power crossfades (1–12 s) or leave it
   off for preloaded butt-splice gapless playback. Transitions are serialized
   and race-proof (hammer next all you want).
-- **Gestures** — swipe left/right on the stage for next/previous, swipe up for
-  the queue, double-tap to play/pause.
+- **Gestures + keys** — swipe left/right for next/prev, swipe up for the
+  queue, double-tap play/pause, tilt parallax on the shell; space/N/P/V/arrows
+  on desktop.
 - **Live scan telemetry** — rescans stream progress over SSE into the top
   pill; the toast tells you how many threads did the work.
 - **Procedural cover art** — tracks with no embedded art get a deterministic
-  generative nebula seeded from the album name.
+  synthwave sunset seeded from the album name.
 
 ## API
 

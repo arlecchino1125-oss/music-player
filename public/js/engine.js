@@ -102,6 +102,16 @@ export class Engine extends EventTarget {
     this.master.connect(this.analyser);
     this.analyser.connect(ctx.destination);
 
+    // Stereo VU taps — one tiny analyser per channel for needle meters.
+    this.splitter = ctx.createChannelSplitter(2);
+    this.master.connect(this.splitter);
+    this.vu = [0, 1].map((ch) => {
+      const an = ctx.createAnalyser();
+      an.fftSize = 512;
+      this.splitter.connect(an, ch);
+      return { an, buf: new Uint8Array(512) };
+    });
+
     this.decks = [new Deck(ctx, this.deckBus, 0), new Deck(ctx, this.deckBus, 1)];
     for (const d of this.decks) this._wireDeckEvents(d);
     this.eqGains.forEach((g, i) => (this.eq[i].gain.value = g));
@@ -149,6 +159,17 @@ export class Engine extends EventTarget {
     this.dispatchEvent(new CustomEvent('state', {
       detail: { playing: this.playing(), track: this.deckA()?.track || null },
     }));
+  }
+
+  /** RMS level per channel, 0..1 — feeds the VU needle meters. */
+  levels() {
+    if (!this.vu) return [0, 0];
+    return this.vu.map(({ an, buf }) => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sum += d * d; }
+      return Math.sqrt(sum / buf.length);
+    });
   }
 
   playing() {
