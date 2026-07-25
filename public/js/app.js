@@ -1,9 +1,10 @@
-// LUMEN // app — engine + mood analysis + adaptive palette + stage physics.
+// KIAI // app — engine + mood analysis + themes + stage physics.
 import { Engine } from './engine.js';
 import { AudioMood } from './analysis.js';
-import { extractPalette, applyPalette } from './palette.js';
+import { extractPalette } from './palette.js';
 import { ShaderViz, MODES } from './shader-viz.js';
 import { ArtCard, stageGestures, pointerTilt, volumeStrip, Embers } from './stage.js';
+import { THEMES, setTheme, themeName, onPalette } from './theme.js';
 import { coverFor, sparkAt, toast } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,10 +20,57 @@ const settings = JSON.parse(localStorage.getItem('pulsar') || '{}');
 function save() {
   localStorage.setItem('pulsar', JSON.stringify({
     eq: engine.eqGains, vol: engine.volume,
-    xf: engine.crossfade, viz: viz.mode,
+    xf: engine.crossfade, viz: viz.mode, theme: themeName(),
     reverb: +$('reverbSlider').value, width: +$('widthSlider').value,
   }));
 }
+
+// ---------- combo counter + kiai time + hit bursts ---------------------------
+let combo = 0;
+function resetCombo() {
+  combo = 0;
+  $('comboN').textContent = '0';
+}
+mood.addEventListener('beat', () => {
+  if (!engine.playing()) return;
+  combo++;
+  $('comboN').textContent = combo;
+  const c = $('combo');
+  c.classList.remove('pop');
+  void c.offsetWidth;   // restart the pop animation
+  c.classList.add('pop');
+  spawnHitRing();
+});
+
+function spawnHitRing() {
+  const layer = $('hitlayer');
+  if (layer.children.length > 6) return;
+  const r = $('artCard').getBoundingClientRect();
+  const ring = document.createElement('div');
+  ring.className = 'hitring';
+  const useAlt = combo % 4 === 0;
+  ring.style.setProperty('--hr', `var(${useAlt ? '--acc2-rgb' : '--acc-rgb'})`);
+  const size = r.width * 0.9;
+  ring.style.left = `${r.left + r.width / 2}px`;
+  ring.style.top = `${r.top + r.height / 2}px`;
+  ring.style.width = ring.style.height = `${size}px`;
+  layer.appendChild(ring);
+  ring.animate([
+    { transform: 'translate(-50%,-50%) scale(.92)', opacity: 0.9 },
+    { transform: 'translate(-50%,-50%) scale(1.45)', opacity: 0 },
+  ], { duration: 480, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => ring.remove();
+}
+
+// KIAI time: sustained high energy → speed lines on
+let kiaiHot = 0;
+setInterval(() => {
+  if (mood.energy > 0.30 && engine.playing()) {
+    if (++kiaiHot >= 4) document.body.classList.add('kiai');
+  } else if (mood.energy < 0.22 || !engine.playing()) {
+    kiaiHot = 0;
+    document.body.classList.remove('kiai');
+  }
+}, 250);
 
 // ---------- HUD --------------------------------------------------------------
 let hudTimer = null;
@@ -182,10 +230,10 @@ engine.addEventListener('track', async (e) => {
   renderIntel(t);
   renderLibrary();
   renderQueue();
+  resetCombo();
   try {
     const palette = await extractPalette(url);
-    applyPalette(palette);
-    viz.setPalette(palette);
+    onPalette(palette, viz);   // applied only when the ADAPTIVE theme is active
   } catch { /* keep previous light rig */ }
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -197,9 +245,10 @@ engine.addEventListener('track', async (e) => {
 
 engine.addEventListener('state', (e) => {
   document.body.classList.toggle('playing', e.detail.playing);
+  if (!e.detail.playing) resetCombo();
 });
 
-const RING_C = 2 * Math.PI * 47;
+const RING_C = 2 * Math.PI * 45;
 engine.addEventListener('time', (e) => {
   const { t, dur } = e.detail;
   const frac = dur ? t / dur : 0;
@@ -425,6 +474,32 @@ $('eqReset').addEventListener('click', () => {
 $('reverbSlider').addEventListener('input', function () { engine.ensure(); engine.setReverb(this.value / 100); save(); });
 $('widthSlider').addEventListener('input', function () { engine.ensure(); engine.setWidth(this.value / 100); save(); });
 
+// ---------- theme chips ------------------------------------------------------
+function buildThemes() {
+  const wrap = $('themeChips');
+  for (const [name, t] of Object.entries(THEMES)) {
+    const chip = document.createElement('button');
+    chip.className = 'theme-chip';
+    chip.dataset.theme = name;
+    if (t.acc) chip.style.setProperty('--tc', t.acc.join(','));
+    chip.innerHTML = '<b></b><i></i>';
+    chip.firstChild.textContent = t.label;
+    chip.lastChild.textContent = t.kana;
+    chip.addEventListener('click', () => {
+      setTheme(name, viz);
+      document.querySelectorAll('.theme-chip').forEach((c) => c.classList.toggle('active', c.dataset.theme === name));
+      drawEqCurve();
+      toast(`theme — ${t.label} ${t.kana}`);
+      save();
+    });
+    wrap.appendChild(chip);
+  }
+}
+
+function markActiveTheme() {
+  document.querySelectorAll('.theme-chip').forEach((c) => c.classList.toggle('active', c.dataset.theme === themeName()));
+}
+
 $('xfToggle').addEventListener('change', function () {
   engine.crossfade.enabled = this.checked;
   toast(this.checked ? `crossfade ${engine.crossfade.seconds}s` : 'gapless');
@@ -489,6 +564,9 @@ $('xfToggle').checked = !!engine.crossfade.enabled;
 $('xfSlider').value = engine.crossfade.seconds;
 $('xfVal').textContent = `${engine.crossfade.seconds}s`;
 buildEq();
+buildThemes();
+setTheme(settings.theme || 'osu', viz);
+markActiveTheme();
 loadLibrary();
 openSheet('library');
 document.addEventListener('pointerdown', () => engine.ensure(), { once: true });

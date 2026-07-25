@@ -3,27 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0a0a0c">
-<title>LUMEN — pulsar engine</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%230a0a0c'/><circle cx='50' cy='50' r='26' fill='none' stroke='%23cfd4ff' stroke-width='3' opacity='.9'/><circle cx='50' cy='50' r='7' fill='%23ffd9b8'/></svg>">
+<meta name="theme-color" content="#120b18">
+<title>KIAI — pulsar engine</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23181020'/><circle cx='50' cy='50' r='30' fill='none' stroke='%23ff66ab' stroke-width='8'/><circle cx='50' cy='50' r='12' fill='%2366ccff'/></svg>">
 <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body data-theme="osu">
 <canvas id="viz"></canvas>
 <canvas id="particles"></canvas>
-<div id="grain"></div>
+<div id="speedlines"></div>
+<div id="halftone"></div>
+<div id="hitlayer"></div>
 
-<div id="intro"><span class="intro-word">L U M E N</span></div>
+<div id="intro"><span class="intro-word">KIAI</span><span class="intro-kana">キアイ ・ 気合</span></div>
 
 <header id="topbar">
-  <div class="wordmark">lumen<span class="wm-dot"></span></div>
+  <div class="wordmark">KIAI<span class="wm-kana">キアイ</span><span class="wm-dot"></span></div>
   <div class="topbar-tools">
     <div id="scanPill" class="pill hidden"><span class="pill-spinner"></span><span id="scanPillText">scanning</span></div>
     <button id="vizModeBtn" class="ghost-btn" title="Scene" aria-label="Scene">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M4.9 19.1l2.9-2.9M16.2 7.8l2.9-2.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
     <button id="rescanBtn" class="ghost-btn" title="Rescan" aria-label="Rescan">
-      <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
     </button>
   </div>
 </header>
@@ -35,22 +37,23 @@
         <img id="artImg" alt="" draggable="false">
         <div class="art-sheen"></div>
         <div class="art-edge"></div>
+        <div class="art-corner"></div>
       </div>
       <div class="flip-face flip-back">
         <div class="intel">
-          <h3 class="intel-title">details</h3>
+          <h3 class="intel-title">TRACK DATA<span class="kana">データ</span></h3>
           <dl id="intelList"></dl>
         </div>
       </div>
     </div>
     <button id="flipBtn" class="ghost-btn flip-toggle" title="Details" aria-label="Details">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5M12 8v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5M12 8v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
   </div>
 
   <div id="nowPlaying">
     <h1 id="npTitle" class="np-title">—</h1>
-    <div id="npArtist" class="np-artist">choose a track</div>
+    <div id="npArtist" class="np-artist">PICK A TRACK ・ 曲を選んで</div>
   </div>
 
   <div id="seekRow">
@@ -60,40 +63,41 @@
   </div>
 
   <div id="transport">
-    <button id="shuffleBtn" class="ghost-btn t-side" title="Shuffle" aria-label="Shuffle">
-      <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <button id="shuffleBtn" class="hit-btn t-side" title="Shuffle" aria-label="Shuffle">
+      <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
     </button>
-    <button id="prevBtn" class="ghost-btn t-mid" title="Previous" aria-label="Previous">
-      <svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16zM5 19V5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></svg>
+    <button id="prevBtn" class="hit-btn t-mid" title="Previous" aria-label="Previous">
+      <svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16zM5 19V5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></svg>
     </button>
     <button id="playBtn" aria-label="Play / pause">
       <svg id="playRing" viewBox="0 0 100 100">
-        <circle class="ring-track" cx="50" cy="50" r="47"/>
-        <circle id="ringProg" class="ring-prog" cx="50" cy="50" r="47"/>
+        <circle class="ring-track" cx="50" cy="50" r="45"/>
+        <circle id="ringProg" class="ring-prog" cx="50" cy="50" r="45"/>
       </svg>
-      <svg id="playGlyph" viewBox="0 0 24 24">
-        <path id="glyphPlay" d="M9 5.5v13l10.5-6.5z"/>
-        <g id="glyphPause"><rect x="7.5" y="5.5" width="3" height="13" rx="1.2"/><rect x="13.5" y="5.5" width="3" height="13" rx="1.2"/></g>
-      </svg>
+      <span class="play-core">
+        <svg id="playGlyph" viewBox="0 0 24 24">
+          <path id="glyphPlay" d="M9 5.5v13l10.5-6.5z"/>
+          <g id="glyphPause"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></g>
+        </svg>
+      </span>
     </button>
-    <button id="nextBtn" class="ghost-btn t-mid" title="Next" aria-label="Next">
-      <svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></svg>
+    <button id="nextBtn" class="hit-btn t-mid" title="Next" aria-label="Next">
+      <svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></svg>
     </button>
-    <button id="repeatBtn" class="ghost-btn t-side" title="Repeat" aria-label="Repeat">
-      <svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4M21 13v3a2 2 0 0 1-2 2H3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <button id="repeatBtn" class="hit-btn t-side" title="Repeat" aria-label="Repeat">
+      <svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4M21 13v3a2 2 0 0 1-2 2H3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
     </button>
   </div>
 </main>
 
+<div id="combo"><span id="comboN">0</span><span class="combo-x">×</span></div>
 <div id="volStrip"><div class="vol-glow"></div><div class="vol-dot"></div></div>
 <div id="hud"></div>
 
 <nav id="dock">
-  <button class="dock-btn active" data-panel="library">library</button>
-  <span class="dock-sep">·</span>
-  <button class="dock-btn" data-panel="fx">studio</button>
-  <span class="dock-sep">·</span>
-  <button class="dock-btn" data-panel="queue">queue</button>
+  <button class="dock-btn active" data-panel="library"><b>SONGS</b><i>ライブラリ</i></button>
+  <button class="dock-btn" data-panel="fx"><b>STUDIO</b><i>スタジオ</i></button>
+  <button class="dock-btn" data-panel="queue"><b>QUEUE</b><i>キュー</i></button>
 </nav>
 
 <section id="sheet" class="sheet">
@@ -101,7 +105,7 @@
 
   <div id="panel-library" class="panel active">
     <div class="lib-tools">
-      <input id="searchBox" type="search" placeholder="search" autocomplete="off">
+      <input id="searchBox" type="search" placeholder="SEARCH ・ 検索" autocomplete="off">
       <select id="sortSel">
         <option value="artist">artist</option><option value="album">album</option>
         <option value="title">title</option><option value="recent">recent</option>
@@ -113,31 +117,35 @@
 
   <div id="panel-fx" class="panel">
     <div class="fx-block">
-      <div class="fx-head"><h3>equalizer</h3><button id="eqReset" class="mini-btn">reset</button></div>
+      <div class="fx-head"><h3>THEME<span class="kana">テーマ</span></h3></div>
+      <div id="themeChips" class="theme-chips"></div>
+    </div>
+    <div class="fx-block">
+      <div class="fx-head"><h3>EQUALIZER<span class="kana">イコライザー</span></h3><button id="eqReset" class="mini-btn">RESET</button></div>
       <div id="eqWrap"><canvas id="eqCurve"></canvas><div id="eqBands"></div></div>
     </div>
     <div class="fx-block">
-      <div class="fx-head"><h3>sound field</h3><button id="spaceReset" class="mini-btn">center</button></div>
+      <div class="fx-head"><h3>SOUND FIELD<span class="kana">音場</span></h3><button id="spaceReset" class="mini-btn">CENTER</button></div>
       <div class="space-row">
-        <div id="spacePad"><div id="spaceDot"></div><span class="pad-label pl-t">front</span><span class="pad-label pl-b">back</span><span class="pad-label pl-l">L</span><span class="pad-label pl-r">R</span></div>
+        <div id="spacePad"><div id="spaceDot"></div><span class="pad-label pl-t">FRONT</span><span class="pad-label pl-b">BACK</span><span class="pad-label pl-l">L</span><span class="pad-label pl-r">R</span></div>
         <div class="space-sliders">
-          <label class="fx-label">reverb<input id="reverbSlider" type="range" min="0" max="100" value="0"></label>
-          <label class="fx-label">width<input id="widthSlider" type="range" min="0" max="100" value="50"></label>
+          <label class="fx-label">REVERB<input id="reverbSlider" type="range" min="0" max="100" value="0"></label>
+          <label class="fx-label">WIDTH<input id="widthSlider" type="range" min="0" max="100" value="50"></label>
         </div>
       </div>
     </div>
     <div class="fx-block">
-      <div class="fx-head"><h3>transitions</h3></div>
+      <div class="fx-head"><h3>TRANSITIONS<span class="kana">つなぎ</span></h3></div>
       <div class="xf-row">
         <label class="switch"><input id="xfToggle" type="checkbox"><span class="switch-track"><span class="switch-thumb"></span></span><span class="switch-text">crossfade</span></label>
-        <label class="fx-label xf-len">length <span id="xfVal">4s</span><input id="xfSlider" type="range" min="1" max="12" value="4"></label>
+        <label class="fx-label xf-len">LENGTH <span id="xfVal">4s</span><input id="xfSlider" type="range" min="1" max="12" value="4"></label>
       </div>
-      <p class="fx-note">off — gapless splice · on — equal-power blend</p>
+      <p class="fx-note">OFF — gapless splice ・ ON — equal-power blend</p>
     </div>
   </div>
 
   <div id="panel-queue" class="panel">
-    <div class="fx-head"><h3>up next</h3><button id="clearQueue" class="mini-btn">clear</button></div>
+    <div class="fx-head"><h3>UP NEXT<span class="kana">次の曲</span></h3><button id="clearQueue" class="mini-btn">CLEAR</button></div>
     <div id="queueList" class="track-list"></div>
   </div>
 </section>

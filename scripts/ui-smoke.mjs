@@ -67,6 +67,18 @@ await page.waitForTimeout(400);
 await page.screenshot({ path: `${SHOT}/04-studio.png` });
 console.log('eq band0 gain:', await page.evaluate(() => window.pulsar.engine.eqGains[0]));
 
+// combo counter should be counting beats
+console.log('combo count:', await page.locator('#comboN').textContent());
+
+// theme switch: miku chip → teal light rig
+await page.locator('.theme-chip[data-theme="miku"]').click();
+await page.waitForTimeout(400);
+const themedAcc = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--acc-rgb').trim());
+console.log('miku theme applied:', themedAcc === '57,197,187', `(${themedAcc})`);
+await page.screenshot({ path: `${SHOT}/07-miku.png` });
+await page.locator('.theme-chip[data-theme="osu"]').click();
+await page.waitForTimeout(300);
+
 // crossfade + transport next
 await page.locator('.switch-track').click();
 await page.locator('.dock-btn[data-panel="fx"]').click();

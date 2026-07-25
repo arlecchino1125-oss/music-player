@@ -1,11 +1,15 @@
-# ◐ LUMEN — an adaptive light chamber for your music
+# ⭕ KIAI — anime rhythm-game energy for your music
 
-A premium local music player where the interface itself listens: every
-track's artwork is distilled into a three-color light rig that re-lights the
-whole room, and the lighting, particles, typography glow, and shader sky
-breathe with the music's beat, intensity, vocal presence, and spectral
-warmth. Zero frameworks, zero native modules, one `npm install`, and it
-composes its own demo album if your music folder is empty.
+*Kiai (気合): the high-energy chorus section of an osu! beatmap.*
+
+A local music player that plays like a rhythm game: heavy italic display
+type with hard-shadow slams, an osu!-style hit circle for play, a combo
+counter that counts detected beats, expanding hit-rings on every kick, and
+speed-lines that ignite when the track sustains high energy (KIAI time).
+Five themes — **osu! / phantom / miku / sakura / auto** — where auto hands
+the light rig to each track's artwork palette. Zero frameworks, zero native
+modules, one `npm install`, and it composes its own demo album if your music
+folder is empty.
 
 ```
 npm install
@@ -24,16 +28,18 @@ and served straight from the index.
 ```
 ┌─────────────────────────────  BROWSER (mobile-first PWA-style UI)  ─────────────────────────────┐
 │                                                                                                 │
-│   app.js ── ui state · keyboard · panels · media-session · persistence                          │
+│   app.js ── ui state · keyboard · panels · combo counter · kiai detection ·                    │
+│             hit-ring bursts · media-session · persistence                                       │
+│   theme.js ── osu! / phantom / miku / sakura presets + ADAPTIVE artwork mode                    │
 │   analysis.js ── AudioMood: energy / bass / vocal presence / treble / spectral                  │
 │                  warmth / beat impulse → CSS vars (--pulse --energy --vocal --warmth)           │
 │   palette.js ── artwork → hue-quantized light rig (accent / secondary / deep)                   │
-│                 applied as CSS vars + shader uniforms; the room re-lights per track             │
 │   stage.js ── artwork card drag/flick spring physics + specular tilt · scrub-anywhere           │
 │               gesture · long-press focus mode · edge volume light · ember particles             │
 │   fx.js ── procedural aura cover art · sparks · toast                                           │
-│   shader-viz.js ── raw WebGL scenes (NEBULA / HALO / VOID) lit by the palette,                  │
+│   shader-viz.js ── raw WebGL scenes (RAYS / NEBULA / HALO) lit by the theme,                    │
 │                    driven by the mood channels                                                  │
+│   fonts/ ── bundled Exo 2 heavy-italic (variable) + Rajdhani 500/600/700 woff2                  │
 │                                                                                                 │
 │   engine.js — dual-deck Web Audio graph:                                                        │
 │      deckA ─┐                                                                                   │
@@ -95,43 +101,44 @@ hand-written JS.
 
 ## The experience
 
-- **Adaptive light rig** — the artwork is hue-quantized into accent /
-  secondary / deep colors; seek bar, progress ring, dock glow, particles,
-  album headers, and the shader room all re-light per track (eased over ~2 s,
-  like stage lights fading between songs).
-- **Mood-reactive everything** — an analysis loop distills the signal into
-  perceptual channels: beat impulse (card scale + glow flare), intensity
-  (shadow bloom + particle population), vocal presence (title text glow + a
-  soft center bloom that opens when a voice enters), spectral warmth (tints
-  the bloom between the two accents).
+- **Typography that shouts** — bundled Exo 2 heavy italic (the rhythm-game
+  voice) for titles, combo, dock tabs, and HUD, all skewed with hard offset
+  shadows; Rajdhani for technical readouts; katakana sublabels throughout.
+- **Themes** — osu! (circle pink / slider cyan), phantom (all-out-attack
+  red/white), miku (teal/magenta), sakura (blossom/gold), and AUTO — which
+  hue-quantizes each track's artwork into the light rig instead. One tap in
+  the studio re-lights every element: shader, seek stripes, EQ dots, dock,
+  shadows, particles.
+- **Combo counter** — every detected beat increments an osu-style ×N with a
+  pop; pause or track change resets it. Chase your own record.
+- **Hit rings** — each beat fires an expanding ring off the artwork,
+  alternating theme colors every 4th beat.
+- **KIAI time** — sustained high energy ignites radial speed-lines over the
+  whole screen until the song cools off, just like kiai fountains.
+- **Mood-reactive everything** — beat impulse (card scale, play-core pulse,
+  glow flare), intensity (particle population, speed-lines), vocal presence
+  (title glow + shader center bloom), spectral warmth (bloom tint).
 - **Flickable artwork** — the card follows your drag with rotation, springs
-  back if released early, and flies off to change tracks past the threshold;
-  new art enters on a spring from the far side. Pointer/gyro tilt drives a
-  specular sheen across the surface.
-- **Scrub anywhere** — drag horizontally on empty stage to scrub with a live
-  HUD readout; double-tap to play/pause; swipe up for the queue.
-- **Focus mode** — long-press the background (or press F): the chrome fades
-  and the room becomes pure light and artwork. Tap to return.
-- **Edge volume light** — a hairline of light on the right edge; drag it, or
-  just scroll the wheel anywhere. HUD confirms.
-- **WebGL scenes** — NEBULA (domain-warped light clouds), HALO (spectral
-  rings: bass paints the inner rings, treble the outer), VOID (near-dark
-  listening room with a breathing horizon). Film grain + vignette finish.
-- **Ember particles** — sparse palette-tinted motes drift upward; beats
-  release soft bursts sized by the track's energy.
+  back if released early, or flies off to change tracks; new art enters on a
+  spring. Pointer/gyro tilt drives a specular sheen.
+- **Scrub anywhere** — drag horizontally on empty stage to scrub with a HUD
+  readout; double-tap play/pause; swipe up for the queue; long-press (or F)
+  for focus mode — chrome fades to pure visuals.
+- **Edge volume light** — drag the right-edge light, or scroll the wheel
+  anywhere.
+- **WebGL scenes** — RAYS (manga sunburst kicked by the beat, halftone dots
+  in the gaps), NEBULA (domain-warped light clouds), HALO (spectral rings).
 - **Details flip** — flip the artwork for codec, container, bitrate, sample
   rate, channels, lossless.
-- **Hairline EQ** — five dot-faders over the real combined biquad frequency
-  response, drawn in the track's palette.
-- **Sound field** — drag a light dot around a circular field to fly the mix
-  around your head (HRTF), with reverb + width.
+- **Real EQ + sound field** — five dot-faders over the true combined biquad
+  frequency response; HRTF positioning pad with reverb + width.
 - **Crossfade / gapless** — equal-power blends (1–12 s) or preloaded
   butt-splice gapless; transitions serialized and race-proof.
 - **Keys** — space, ←/→ seek, ↑/↓ volume, N/P tracks, V scene, F focus.
 - **Live scan telemetry** — rescans stream progress over SSE into the top
   pill; the toast reports thread count and timing.
 - **Procedural aura art** — tracks with no embedded art get a deterministic
-  luminous-orb cover seeded from the album name (which then lights the room).
+  luminous-orb cover seeded from the album name.
 
 ## API
 

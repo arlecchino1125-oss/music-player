@@ -5,7 +5,7 @@
 // Scenes: NEBULA (domain-warped light clouds), HALO (spectral rings),
 // VOID (near-dark listening room).
 
-export const MODES = ['NEBULA', 'HALO', 'VOID'];
+export const MODES = ['RAYS', 'NEBULA', 'HALO'];
 
 const FRAG = `
 precision mediump float;
@@ -69,11 +69,22 @@ vec3 halo(vec2 uv, vec2 p) {
   return col;
 }
 
-vec3 void_(vec2 uv, vec2 p) {
-  vec3 col = u_deep * 0.45;
-  // faint horizon glow that swells with energy
-  float y = uv.y - 0.18;
-  col += mix(u_c1, u_c2, u_warmth) / 255.0 * exp(-y * y * 30.0) * (0.05 + u_energy * 0.22 + u_beat * 0.08);
+vec3 rays(vec2 uv, vec2 p) {
+  // manga sunburst: angular rays sweeping from center, kicked by the beat
+  float a = atan(p.y, p.x);
+  float r = length(p);
+  float spin = u_time * 0.12;
+  float ray = pow(0.5 + 0.5 * sin(a * 14.0 + spin * 6.2831), 3.0 + 8.0 * (1.0 - u_bass));
+  float ray2 = pow(0.5 + 0.5 * sin(a * 7.0 - spin * 4.0 + 1.7), 6.0);
+  vec3 col = u_deep * 0.85;
+  col += u_c1 / 255.0 * ray  * (0.10 + u_energy * 0.45 + u_beat * 0.35) * smoothstep(0.12, 0.85, r);
+  col += u_c2 / 255.0 * ray2 * (0.06 + u_treb * 0.4) * smoothstep(0.2, 1.0, r);
+  // hot center flash on the kick
+  col += mix(u_c1, u_c2, u_warmth) / 255.0 * exp(-r * (4.5 - u_beat)) * (0.12 + u_vocal * 0.4 + u_beat * 0.45);
+  // halftone dot field in the dark gaps
+  vec2 g = fract(p * 22.0) - 0.5;
+  float dot_ = smoothstep(0.22, 0.14, length(g)) * (0.02 + u_energy * 0.05);
+  col += u_c2 / 255.0 * dot_ * smoothstep(0.4, 1.2, r);
   return col;
 }
 
@@ -83,9 +94,9 @@ void main() {
   p.x *= u_res.x / u_res.y;
 
   vec3 col;
-  if (u_mode == 0) col = nebula(uv, p);
-  else if (u_mode == 1) col = halo(uv, p);
-  else col = void_(uv, p);
+  if (u_mode == 0) col = rays(uv, p);
+  else if (u_mode == 1) col = nebula(uv, p);
+  else col = halo(uv, p);
 
   // vignette + fine film grain — the premium finish
   float vig = smoothstep(1.9, 0.5, length(p));
