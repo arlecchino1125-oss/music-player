@@ -1,22 +1,21 @@
-// PULSAR//OS // app — wires engine + shader viz + hardware deck into the UI.
+// LUMEN // app — engine + mood analysis + adaptive palette + stage physics.
 import { Engine } from './engine.js';
+import { AudioMood } from './analysis.js';
+import { extractPalette, applyPalette } from './palette.js';
 import { ShaderViz, MODES } from './shader-viz.js';
-import { Cassette, VUMeter, VolumeKnob, tiltParallax, bootSequence } from './deck.js';
+import { ArtCard, stageGestures, pointerTilt, volumeStrip, Embers } from './stage.js';
 import { coverFor, sparkAt, toast } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 const engine = new Engine();
 window.pulsar = { engine };
-const viz = new ShaderViz($('viz'), engine);
-const cassette = new Cassette(engine);
-const vuL = new VUMeter($('vuL'), 'L');
-const vuR = new VUMeter($('vuR'), 'R');
-tiltParallax($('stage'));
+const mood = new AudioMood(engine);
+const viz = new ShaderViz($('viz'), mood);
+new Embers($('particles'), mood);
 
 let library = [];
 const settings = JSON.parse(localStorage.getItem('pulsar') || '{}');
 
-// ---------- settings persistence -------------------------------------------
 function save() {
   localStorage.setItem('pulsar', JSON.stringify({
     eq: engine.eqGains, vol: engine.volume,
@@ -25,15 +24,51 @@ function save() {
   }));
 }
 
-// ---------- VU loop ---------------------------------------------------------
-(function vuLoop() {
-  const [l, r] = engine.levels();
-  vuL.update(l);
-  vuR.update(r);
-  requestAnimationFrame(vuLoop);
-})();
+// ---------- HUD --------------------------------------------------------------
+let hudTimer = null;
+function hud(text, autoHide = false) {
+  const el = $('hud');
+  if (text == null) { el.classList.remove('show'); return; }
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(hudTimer);
+  if (autoHide) hudTimer = setTimeout(() => el.classList.remove('show'), 900);
+}
 
-// ---------- library ---------------------------------------------------------
+// ---------- stage: card physics + gestures -----------------------------------
+const card = new ArtCard($('artCard'), mood, {
+  onFlick: (dir) => {
+    if (dir < 0) engine.next(); else engine.prev();
+    renderQueue();
+  },
+});
+pointerTilt($('stage'), card);
+
+stageGestures($('stage'), engine, {
+  onQueue: () => openSheet('queue'),
+  onFocus: () => {
+    document.body.classList.toggle('focus');
+    if (document.body.classList.contains('focus')) {
+      sheet.classList.remove('open', 'tall');
+      document.querySelectorAll('.dock-btn').forEach((b) => b.classList.remove('active'));
+      activePanel = null;
+    }
+  },
+  hud,
+});
+// any tap while focused exits focus
+document.addEventListener('pointerdown', (e) => {
+  if (document.body.classList.contains('focus') && !e.target.closest('#artCard')) {
+    setTimeout(() => document.body.classList.remove('focus'), 30);
+  }
+}, true);
+
+const vol = volumeStrip($('volStrip'), engine, settings.vol ?? 0.8, {
+  hud,
+  onCommit: () => save(),
+});
+
+// ---------- library ----------------------------------------------------------
 async function loadLibrary() {
   const q = $('searchBox').value.trim();
   const sort = $('sortSel').value;
@@ -42,7 +77,7 @@ async function loadLibrary() {
   renderLibrary();
   const s = await (await fetch('/api/stats')).json();
   const mins = Math.round(s.seconds / 60);
-  $('libStats').textContent = `${s.tracks} TRK · ${s.albums} ALB · ${s.artists} ART · ${mins} MIN · ${(s.bytes / 1e6).toFixed(1)} MB`;
+  $('libStats').textContent = `${s.tracks} tracks · ${s.albums} albums · ${s.artists} artists · ${mins} min`;
 }
 
 function fmtTime(sec) {
@@ -63,13 +98,13 @@ function renderLibrary() {
       const head = document.createElement('div');
       head.className = 'album-head';
       head.innerHTML = `<span></span><small></small>`;
-      head.firstChild.textContent = t.album || 'Unknown Album';
+      head.firstChild.textContent = t.album || 'unknown album';
       head.lastChild.textContent = t.album_artist || t.artist || '';
       list.appendChild(head);
     }
     const row = document.createElement('div');
     row.className = 'track-row' + (t.id === current ? ' current' : '');
-    row.style.animationDelay = `${Math.min(i * 22, 400)}ms`;
+    row.style.animationDelay = `${Math.min(i * 20, 380)}ms`;
     row.dataset.id = t.id;
     const img = document.createElement('img');
     img.className = 'track-art'; img.loading = 'lazy'; img.src = coverFor(t); img.alt = '';
@@ -84,18 +119,18 @@ function renderLibrary() {
     row.append(img, meta);
     if (t.id === current) {
       const eqa = document.createElement('div'); eqa.className = 'eq-anim';
-      eqa.innerHTML = '<i></i><i></i>';
+      eqa.innerHTML = '<i></i>';
       row.appendChild(eqa);
     }
     row.appendChild(dur);
     const add = document.createElement('button');
-    add.className = 'track-add'; add.title = 'Add to reel';
-    add.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    add.className = 'track-add'; add.title = 'Add to queue';
+    add.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
     add.addEventListener('click', (e) => {
       e.stopPropagation();
       engine.enqueue(t);
-      sparkAt(e.clientX, e.clientY, '#ff2e88');
-      toast(`spliced onto reel // ${t.title || 'track'}`);
+      sparkAt(e.clientX, e.clientY);
+      toast(`queued — ${t.title || 'track'}`);
       renderQueue();
     });
     row.appendChild(add);
@@ -111,13 +146,13 @@ function renderQueue() {
   const list = $('queueList');
   list.innerHTML = '';
   if (!engine.queue.length) {
-    list.innerHTML = '<div class="q-empty">reel is empty — spool something up</div>';
+    list.innerHTML = '<div class="q-empty">nothing queued</div>';
     return;
   }
   engine.queue.forEach((t, i) => {
     const row = document.createElement('div');
     row.className = 'track-row';
-    row.style.animationDelay = `${Math.min(i * 20, 300)}ms`;
+    row.style.animationDelay = `${Math.min(i * 18, 280)}ms`;
     const img = document.createElement('img');
     img.className = 'track-art'; img.src = coverFor(t); img.alt = '';
     const meta = document.createElement('div'); meta.className = 'track-meta';
@@ -127,7 +162,7 @@ function renderQueue() {
     meta.append(name, sub);
     const del = document.createElement('button');
     del.className = 'track-add';
-    del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
     del.addEventListener('click', (e) => { e.stopPropagation(); engine.queue.splice(i, 1); renderQueue(); });
     row.append(img, meta, del);
     row.addEventListener('click', () => { engine.queue.splice(0, i); engine.next(); renderQueue(); });
@@ -135,20 +170,27 @@ function renderQueue() {
   });
 }
 
-// ---------- now playing ------------------------------------------------------
-engine.addEventListener('track', (e) => {
+// ---------- now playing + adaptive palette -----------------------------------
+engine.addEventListener('track', async (e) => {
   const t = e.detail;
   $('npTitle').textContent = t.title || 'Unknown';
-  $('npArtist').textContent = `${t.artist || '—'} · ${t.album || ''}`;
-  $('labelArt').src = coverFor(t);
-  $('labelTitle').textContent = `${(t.artist || '?').toUpperCase()} — ${t.title || '?'}`;
+  $('npArtist').textContent = `${t.artist || '—'}${t.album ? '  ·  ' + t.album : ''}`;
+  const url = coverFor(t);
+  const img = $('artImg');
+  img.style.opacity = 0;
+  setTimeout(() => { img.src = url; img.onload = () => { img.style.opacity = 1; }; }, 180);
   renderIntel(t);
   renderLibrary();
   renderQueue();
+  try {
+    const palette = await extractPalette(url);
+    applyPalette(palette);
+    viz.setPalette(palette);
+  } catch { /* keep previous light rig */ }
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t.title || 'Unknown', artist: t.artist || '', album: t.album || '',
-      artwork: [{ src: coverFor(t), sizes: '240x240' }],
+      artwork: [{ src: url, sizes: '320x320' }],
     });
   }
 });
@@ -157,7 +199,7 @@ engine.addEventListener('state', (e) => {
   document.body.classList.toggle('playing', e.detail.playing);
 });
 
-const RING_C = 2 * Math.PI * 46;
+const RING_C = 2 * Math.PI * 47;
 engine.addEventListener('time', (e) => {
   const { t, dur } = e.detail;
   const frac = dur ? t / dur : 0;
@@ -174,12 +216,12 @@ engine.addEventListener('want-track', () => {
 
 function renderIntel(t) {
   const rows = [
-    ['TITLE', t.title || '—'], ['ARTIST', t.artist || '—'], ['ALBUM', t.album || '—'],
-    ['GENRE', t.genre || '—'], ['YEAR', t.year || '—'],
-    ['CODEC', `${t.codec || '?'} / ${t.container || '?'}`],
-    ['QUALITY', `${t.bitrate ? Math.round(t.bitrate / 1000) + ' kbps' : '?'} · ${t.sample_rate ? (t.sample_rate / 1000) + ' kHz' : '?'} · ${t.channels || '?'}ch`],
-    ['LOSSLESS', t.lossless ? 'YES ◈' : 'no'],
-    ['FILE', t.path.split('/').pop()],
+    ['title', t.title || '—'], ['artist', t.artist || '—'], ['album', t.album || '—'],
+    ['genre', t.genre || '—'], ['year', t.year || '—'],
+    ['codec', `${t.codec || '?'} · ${t.container || '?'}`],
+    ['quality', `${t.bitrate ? Math.round(t.bitrate / 1000) + ' kbps' : '?'} · ${t.sample_rate ? (t.sample_rate / 1000) + ' kHz' : '?'} · ${t.channels || '?'}ch`],
+    ['lossless', t.lossless ? 'yes' : 'no'],
+    ['file', t.path.split('/').pop()],
   ];
   $('intelList').innerHTML = rows.map(() => '<dt></dt><dd></dd>').join('');
   const nodes = $('intelList').children;
@@ -192,16 +234,18 @@ $('nextBtn').addEventListener('click', () => { engine.next(); renderQueue(); });
 $('prevBtn').addEventListener('click', () => engine.prev());
 $('shuffleBtn').addEventListener('click', function () {
   this.classList.toggle('lit', engine.toggleShuffle());
-  toast(engine.shuffle ? 'shuffle // tape salad' : 'shuffle off');
+  toast(engine.shuffle ? 'shuffle on' : 'shuffle off');
   renderQueue();
 });
 $('repeatBtn').addEventListener('click', function () {
   this.classList.toggle('lit', engine.toggleRepeat());
-  toast(engine.repeat ? 'repeat // infinite loop' : 'repeat off');
+  toast(engine.repeat ? 'repeat on' : 'repeat off');
 });
-$('flipBtn').addEventListener('click', () => $('flipCard').classList.toggle('flipped'));
+$('flipBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  $('artCard').classList.toggle('flipped');
+});
 
-// seek: pointer-drag slider
 function slider(el, onFrac, onCommit) {
   let active = false;
   const frac = (e) => {
@@ -218,45 +262,6 @@ slider($('seekBar'), (f) => {
   $('seekThumb').style.left = `${f * 100}%`;
 }, (f) => engine.seek(f));
 
-// rotary volume knob
-let lastSpark = 0;
-const knob = new VolumeKnob($('volKnob'), settings.vol ?? 0.8, (v, e, commit) => {
-  engine.ensure();
-  engine.setVolume(v);
-  if (e && performance.now() - lastSpark > 90) {
-    lastSpark = performance.now();
-    const r = $('volKnob').getBoundingClientRect();
-    sparkAt(r.left + r.width / 2, r.top, '#ff7a18');
-  }
-  if (commit) save();
-});
-
-// ---------- gestures on the stage -------------------------------------------
-(() => {
-  const stage = $('stage');
-  let start = null;
-  let lastTap = 0;
-  stage.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#cassette, button, .seek-bar, #volKnob')) return;
-    start = { x: e.clientX, y: e.clientY, t: performance.now() };
-  });
-  stage.addEventListener('pointerup', (e) => {
-    if (!start) return;
-    const dx = e.clientX - start.x, dy = e.clientY - start.y;
-    const dt = performance.now() - start.t;
-    start = null;
-    if (dt < 500 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (dx < 0) { engine.next(); toast('swipe // fast-forward'); } else { engine.prev(); toast('swipe // rewind'); }
-      renderQueue();
-    } else if (dt < 400 && Math.abs(dx) < 60 && dy < -70) {
-      openSheet('queue');
-    } else if (dt < 250 && Math.abs(dx) < 8 && Math.abs(dy) < 8) {
-      const now = performance.now();
-      if (now - lastTap < 320) { engine.toggle(); lastTap = 0; } else lastTap = now;
-    }
-  });
-})();
-
 // ---------- keyboard ---------------------------------------------------------
 window.addEventListener('keydown', (e) => {
   if (e.target.matches('input, select, textarea')) return;
@@ -266,19 +271,20 @@ window.addEventListener('keydown', (e) => {
     case 'ArrowLeft': engine.deckA() && engine.seek(Math.max(0, (engine.position().t - 5) / (engine.position().dur || 1))); break;
     case 'KeyN': engine.next(); renderQueue(); break;
     case 'KeyP': engine.prev(); break;
-    case 'KeyV': toast(`shader // ${viz.cycleMode()}`); save(); break;
-    case 'ArrowUp': e.preventDefault(); knob.set(knob.value + 0.05); save(); break;
-    case 'ArrowDown': e.preventDefault(); knob.set(knob.value - 0.05); save(); break;
+    case 'KeyV': toast(`scene — ${viz.cycleMode().toLowerCase()}`); save(); break;
+    case 'KeyF': document.body.classList.toggle('focus'); break;
+    case 'ArrowUp': e.preventDefault(); { const v = Math.min(1, engine.volume + 0.05); engine.ensure(); engine.setVolume(v); vol.apply(v); hud(`vol ${Math.round(v * 100)}%`, true); save(); } break;
+    case 'ArrowDown': e.preventDefault(); { const v = Math.max(0, engine.volume - 0.05); engine.ensure(); engine.setVolume(v); vol.apply(v); hud(`vol ${Math.round(v * 100)}%`, true); save(); } break;
   }
 });
 
-// ---------- shader mode ------------------------------------------------------
-$('vizModeBtn').addEventListener('click', () => { toast(`shader // ${viz.cycleMode()}`); save(); });
+$('vizModeBtn').addEventListener('click', () => { toast(`scene — ${viz.cycleMode().toLowerCase()}`); save(); });
 
 // ---------- bottom sheet + panels -------------------------------------------
 const sheet = $('sheet');
 let activePanel = null;
 function openSheet(name) {
+  document.body.classList.remove('focus');
   document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.panel === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${name}`));
   if (activePanel === name && sheet.classList.contains('open')) {
@@ -310,30 +316,22 @@ document.querySelectorAll('.dock-btn').forEach((b) =>
   window.addEventListener('pointerup', () => { sy = null; });
 })();
 
-// ---------- EQ: LED-ladder faders -------------------------------------------
-const EQ_LABELS = ['60', '250', '1K', '4K', '12K'];
-const LED_N = 13;
+// ---------- EQ: hairline dot faders -----------------------------------------
+const EQ_LABELS = ['60', '250', '1k', '4k', '12k'];
 function buildEq() {
   const wrap = $('eqBands');
   EQ_LABELS.forEach((label, i) => {
     const band = document.createElement('div');
     band.className = 'eq-band';
-    const leds = document.createElement('div');
-    leds.className = 'eq-leds';
-    for (let j = 0; j < LED_N; j++) leds.appendChild(document.createElement('i'));
-    const cap = document.createElement('div'); cap.className = 'eq-cap';
+    const rail = document.createElement('div'); rail.className = 'eq-rail';
+    const dot = document.createElement('div'); dot.className = 'eq-dot';
     const hz = document.createElement('span'); hz.className = 'eq-hz'; hz.textContent = label;
     const db = document.createElement('span'); db.className = 'eq-db';
-    band.append(leds, cap, hz, db);
+    band.append(rail, dot, hz, db);
     wrap.appendChild(band);
     const setY = (g) => {
-      cap.style.top = `${50 - (g / 12) * 34}%`;
+      dot.style.top = `${50 - (g / 12) * 33}%`;
       db.textContent = `${g > 0 ? '+' : ''}${g.toFixed(1)} dB`;
-      const lit = Math.round(((g + 12) / 24) * LED_N);
-      [...leds.children].forEach((led, j) => {
-        led.classList.toggle('on', j < lit);
-        led.classList.toggle('hot', j < lit && j >= LED_N - 3);
-      });
     };
     setY(engine.eqGains[i]);
     let dragging = false;
@@ -341,7 +339,7 @@ function buildEq() {
       if (!dragging) return;
       const r = band.getBoundingClientRect();
       const frac = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-      const g = Math.round(((0.5 - frac) / 0.34) * 12 * 2) / 2;
+      const g = Math.round(((0.5 - frac) / 0.33) * 12 * 2) / 2;
       const clamped = Math.min(12, Math.max(-12, g));
       engine.ensure();
       engine.setEq(i, clamped);
@@ -364,29 +362,28 @@ function drawEqCurve() {
   const g = c.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(245,239,230,.15)';
-  g.setLineDash([3, 5]);
+  const cs = getComputedStyle(document.documentElement);
+  const acc = cs.getPropertyValue('--acc').trim();
+  const acc2 = cs.getPropertyValue('--acc2').trim();
+  g.strokeStyle = 'rgba(244,242,238,.1)';
+  g.setLineDash([2, 6]);
   g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
   g.setLineDash([]);
   const resp = engine.eqResponse(120, w);
-  if (!resp) {
-    g.strokeStyle = 'rgba(255,122,24,.6)';
-    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
-    return;
-  }
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, acc); grad.addColorStop(1, acc2);
+  g.strokeStyle = grad;
+  g.lineWidth = 1.8;
+  g.shadowColor = acc;
+  g.shadowBlur = 10;
   g.beginPath();
+  if (!resp) { g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); return; }
   for (let i = 0; i < resp.mag.length; i++) {
     const db = 20 * Math.log10(resp.mag[i]);
     const x = (i / (resp.mag.length - 1)) * w;
     const y = h / 2 - (db / 15) * (h / 2 - 14);
     i ? g.lineTo(x, y) : g.moveTo(x, y);
   }
-  const grad = g.createLinearGradient(0, 0, w, 0);
-  grad.addColorStop(0, '#ff7a18'); grad.addColorStop(1, '#ff2e88');
-  g.strokeStyle = grad;
-  g.lineWidth = 2.5;
-  g.shadowColor = 'rgba(255,122,24,.8)';
-  g.shadowBlur = 8;
   g.stroke();
 }
 
@@ -397,10 +394,10 @@ $('eqReset').addEventListener('click', () => {
     band._setY(0);
   });
   drawEqCurve(); save();
-  toast('eq // flatlined');
+  toast('eq reset');
 });
 
-// ---------- spatial radar ----------------------------------------------------
+// ---------- sound field ------------------------------------------------------
 (() => {
   const pad = $('spacePad'), dot = $('spaceDot');
   let dragging = false;
@@ -409,7 +406,7 @@ $('eqReset').addEventListener('click', () => {
     let x = (e.clientX - r.left) / r.width * 2 - 1;
     let y = (e.clientY - r.top) / r.height * 2 - 1;
     const len = Math.hypot(x, y);
-    if (len > 0.92) { x = x / len * 0.92; y = y / len * 0.92; } // stay on the scope
+    if (len > 0.9) { x = x / len * 0.9; y = y / len * 0.9; }
     dot.style.left = `${(x + 1) * 50}%`;
     dot.style.top = `${(y + 1) * 50}%`;
     engine.ensure();
@@ -421,17 +418,16 @@ $('eqReset').addEventListener('click', () => {
   $('spaceReset').addEventListener('click', () => {
     dot.style.left = '50%'; dot.style.top = '50%';
     engine.ensure(); engine.setSpace(0, 0);
-    toast('radar // contact centered');
+    toast('field centered');
   });
 })();
 
 $('reverbSlider').addEventListener('input', function () { engine.ensure(); engine.setReverb(this.value / 100); save(); });
 $('widthSlider').addEventListener('input', function () { engine.ensure(); engine.setWidth(this.value / 100); save(); });
 
-// ---------- crossfade --------------------------------------------------------
 $('xfToggle').addEventListener('change', function () {
   engine.crossfade.enabled = this.checked;
-  toast(this.checked ? `splice // ${engine.crossfade.seconds}s blend` : 'splice // gapless butt-cut');
+  toast(this.checked ? `crossfade ${engine.crossfade.seconds}s` : 'gapless');
   save();
 });
 $('xfSlider').addEventListener('input', function () {
@@ -447,11 +443,11 @@ $('searchBox').addEventListener('input', () => {
   searchTimer = setTimeout(loadLibrary, 220);
 });
 $('sortSel').addEventListener('change', loadLibrary);
-$('clearQueue').addEventListener('click', () => { engine.clearQueue(); renderQueue(); toast('reel // wiped'); });
+$('clearQueue').addEventListener('click', () => { engine.clearQueue(); renderQueue(); toast('queue cleared'); });
 
 $('rescanBtn').addEventListener('click', async () => {
   const r = await fetch('/api/scan', { method: 'POST' });
-  toast(r.status === 202 ? 'scan // heads spinning' : 'scan already running');
+  toast(r.status === 202 ? 'scanning…' : 'scan already running');
 });
 
 // ---------- SSE: live scan progress -----------------------------------------
@@ -461,15 +457,15 @@ sse.addEventListener('scan', (e) => {
   const pill = $('scanPill');
   if (p.phase === 'done') {
     pill.classList.add('hidden');
-    toast(`scan // ${p.indexed} indexed in ${p.ms}ms across ${p.workers || 0} threads`);
+    toast(`indexed ${p.indexed} in ${p.ms}ms · ${p.workers || 0} threads`);
     loadLibrary();
   } else if (p.phase === 'error') {
     pill.classList.add('hidden');
-    toast('scan // failed');
+    toast('scan failed');
   } else {
     pill.classList.remove('hidden');
     $('scanPillText').textContent = p.phase === 'discover'
-      ? `discovering… ${p.found ?? 0}`
+      ? `discovering ${p.found ?? 0}`
       : `indexing ${p.done}/${p.total}`;
   }
 });
@@ -482,7 +478,7 @@ if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('previoustrack', () => engine.prev());
 }
 
-// ---------- restore settings + boot ------------------------------------------
+// ---------- restore + boot ---------------------------------------------------
 if (settings.eq) engine.eqGains = settings.eq;
 if (settings.vol != null) engine.volume = settings.vol;
 if (settings.xf) engine.crossfade = settings.xf;
@@ -495,4 +491,4 @@ $('xfVal').textContent = `${engine.crossfade.seconds}s`;
 buildEq();
 loadLibrary();
 openSheet('library');
-bootSequence().then(() => engine.ensure());
+document.addEventListener('pointerdown', () => engine.ensure(), { once: true });

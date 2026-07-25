@@ -1,9 +1,11 @@
-# ⚡ PULSAR//OS — tape deck edition
+# ◐ LUMEN — an adaptive light chamber for your music
 
-A retro-futurist local music player: CRT boot sequence, an audio-reactive
-WebGL shader sky, and a cassette deck with physically-correct spinning reels
-you can scratch. Zero frameworks, zero native modules, one `npm install`, and
-it composes its own demo album if your music folder is empty.
+A premium local music player where the interface itself listens: every
+track's artwork is distilled into a three-color light rig that re-lights the
+whole room, and the lighting, particles, typography glow, and shader sky
+breathe with the music's beat, intensity, vocal presence, and spectral
+warmth. Zero frameworks, zero native modules, one `npm install`, and it
+composes its own demo album if your music folder is empty.
 
 ```
 npm install
@@ -22,13 +24,16 @@ and served straight from the index.
 ```
 ┌─────────────────────────────  BROWSER (mobile-first PWA-style UI)  ─────────────────────────────┐
 │                                                                                                 │
-│   app.js ── ui state · gestures · keyboard · panels · media-session · persistence               │
-│   deck.js ── cassette reel physics · VU needle springs · rotary volume knob ·                   │
-│              tilt parallax · CRT boot sequence                                                  │
-│   fx.js ── procedural synthwave cover art · spark bursts · toast                                │
-│   shader-viz.js ── raw WebGL fragment shader scenes (AURORA TAPE / PLASMA CORE /                │
-│                    WARP TUNNEL) fed live bass/mid/treble energies + bass-band beat              │
-│                    detector exported to CSS as --beat (whole UI pulses on the kick)             │
+│   app.js ── ui state · keyboard · panels · media-session · persistence                          │
+│   analysis.js ── AudioMood: energy / bass / vocal presence / treble / spectral                  │
+│                  warmth / beat impulse → CSS vars (--pulse --energy --vocal --warmth)           │
+│   palette.js ── artwork → hue-quantized light rig (accent / secondary / deep)                   │
+│                 applied as CSS vars + shader uniforms; the room re-lights per track             │
+│   stage.js ── artwork card drag/flick spring physics + specular tilt · scrub-anywhere           │
+│               gesture · long-press focus mode · edge volume light · ember particles             │
+│   fx.js ── procedural aura cover art · sparks · toast                                           │
+│   shader-viz.js ── raw WebGL scenes (NEBULA / HALO / VOID) lit by the palette,                  │
+│                    driven by the mood channels                                                  │
 │                                                                                                 │
 │   engine.js — dual-deck Web Audio graph:                                                        │
 │      deckA ─┐                                                                                   │
@@ -88,42 +93,45 @@ compositor-friendly CSS transforms driven by CSS variables (`--beat`,
 `--tilt-*`) — 60fps on a phone with zero virtual-DOM overhead, ~45 KB of
 hand-written JS.
 
-## The toys
+## The experience
 
-- **CRT boot sequence** — PULSAR//OS types out its kernel log (with your real
-  library stats) before the deck powers on. Tap to skip.
-- **The cassette** — reel packs obey conservation of tape: pack radii follow
-  `r = √(rMin² + k·(rMax² − rMin²))`, so the supply reel visibly drains into
-  the take-up reel as the track plays, and hub angular speed is `v/r` — the
-  skinny pack spins fast, the fat one crawls, just like real tape.
-- **Scratchable reels** — grab either reel: angular velocity maps to
-  `playbackRate` with pitch preservation off; backwards drags gate-chop
-  reverse seeks for the classic chirp.
-- **Analog VU meters** — spring-damped needle ballistics driven by real
-  per-channel RMS from a stereo splitter, with a peak LED in the red zone.
-- **WebGL shader sky** — AURORA TAPE (ribbon curtains lifted by bass), PLASMA
-  CORE (interference field), WARP TUNNEL (polar fly-through). All fed live
-  bass/mid/treble energies + the beat impulse.
-- **Beat-synced everything** — a rolling bass-energy detector drives `--beat`;
-  the shell glow, LED ring flare, and shader all ride the same heartbeat.
-- **Hardware transport** — chunky press-down buttons, an LED progress ring
-  around play, and a rotary volume knob (drag, scroll, or arrow keys).
-- **3D flip card** — flip the cassette for TRACK INTEL: codec, container,
-  bitrate, sample rate, channels, lossless badge.
-- **LED-ladder EQ** — drag the faders; the ladder lights per-band gain and the
-  curve behind them is the real combined biquad frequency response.
-- **SPATIAL RADAR** — drag the contact blip around a sweeping radar scope to
-  fly the mix around your head (HRTF), with reverb + width sliders.
-- **Crossfade / gapless** — toggle equal-power crossfades (1–12 s) or leave it
-  off for preloaded butt-splice gapless playback. Transitions are serialized
-  and race-proof (hammer next all you want).
-- **Gestures + keys** — swipe left/right for next/prev, swipe up for the
-  queue, double-tap play/pause, tilt parallax on the shell; space/N/P/V/arrows
-  on desktop.
+- **Adaptive light rig** — the artwork is hue-quantized into accent /
+  secondary / deep colors; seek bar, progress ring, dock glow, particles,
+  album headers, and the shader room all re-light per track (eased over ~2 s,
+  like stage lights fading between songs).
+- **Mood-reactive everything** — an analysis loop distills the signal into
+  perceptual channels: beat impulse (card scale + glow flare), intensity
+  (shadow bloom + particle population), vocal presence (title text glow + a
+  soft center bloom that opens when a voice enters), spectral warmth (tints
+  the bloom between the two accents).
+- **Flickable artwork** — the card follows your drag with rotation, springs
+  back if released early, and flies off to change tracks past the threshold;
+  new art enters on a spring from the far side. Pointer/gyro tilt drives a
+  specular sheen across the surface.
+- **Scrub anywhere** — drag horizontally on empty stage to scrub with a live
+  HUD readout; double-tap to play/pause; swipe up for the queue.
+- **Focus mode** — long-press the background (or press F): the chrome fades
+  and the room becomes pure light and artwork. Tap to return.
+- **Edge volume light** — a hairline of light on the right edge; drag it, or
+  just scroll the wheel anywhere. HUD confirms.
+- **WebGL scenes** — NEBULA (domain-warped light clouds), HALO (spectral
+  rings: bass paints the inner rings, treble the outer), VOID (near-dark
+  listening room with a breathing horizon). Film grain + vignette finish.
+- **Ember particles** — sparse palette-tinted motes drift upward; beats
+  release soft bursts sized by the track's energy.
+- **Details flip** — flip the artwork for codec, container, bitrate, sample
+  rate, channels, lossless.
+- **Hairline EQ** — five dot-faders over the real combined biquad frequency
+  response, drawn in the track's palette.
+- **Sound field** — drag a light dot around a circular field to fly the mix
+  around your head (HRTF), with reverb + width.
+- **Crossfade / gapless** — equal-power blends (1–12 s) or preloaded
+  butt-splice gapless; transitions serialized and race-proof.
+- **Keys** — space, ←/→ seek, ↑/↓ volume, N/P tracks, V scene, F focus.
 - **Live scan telemetry** — rescans stream progress over SSE into the top
-  pill; the toast tells you how many threads did the work.
-- **Procedural cover art** — tracks with no embedded art get a deterministic
-  synthwave sunset seeded from the album name.
+  pill; the toast reports thread count and timing.
+- **Procedural aura art** — tracks with no embedded art get a deterministic
+  luminous-orb cover seeded from the album name (which then lights the room).
 
 ## API
 

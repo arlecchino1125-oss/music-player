@@ -3,144 +3,97 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#050507">
-<title>PULSAR//OS — tape deck edition</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='8' y='24' width='84' height='52' rx='8' fill='%23101014' stroke='%23ff7a18' stroke-width='5'/><circle cx='34' cy='50' r='11' fill='none' stroke='%2316c8ff' stroke-width='5'/><circle cx='66' cy='50' r='11' fill='none' stroke='%23ff2e88' stroke-width='5'/></svg>">
+<meta name="theme-color" content="#0a0a0c">
+<title>LUMEN — pulsar engine</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%230a0a0c'/><circle cx='50' cy='50' r='26' fill='none' stroke='%23cfd4ff' stroke-width='3' opacity='.9'/><circle cx='50' cy='50' r='7' fill='%23ffd9b8'/></svg>">
 <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
 <canvas id="viz"></canvas>
-<div id="crt"></div>
-<div id="beatGlow"></div>
+<canvas id="particles"></canvas>
+<div id="grain"></div>
 
-<div id="boot">
-  <pre id="bootLog"></pre>
-  <div class="boot-hint">TAP TO ENGAGE</div>
-</div>
+<div id="intro"><span class="intro-word">L U M E N</span></div>
 
 <header id="topbar">
-  <div class="logo">PULSAR<span class="logo-os">//OS</span><span class="logo-cursor">▮</span></div>
+  <div class="wordmark">lumen<span class="wm-dot"></span></div>
   <div class="topbar-tools">
-    <div id="scanPill" class="pill hidden"><span class="pill-spinner"></span><span id="scanPillText">scanning…</span></div>
-    <button id="vizModeBtn" class="icon-btn" title="Shader scene" aria-label="Shader scene">
-      <svg viewBox="0 0 24 24"><path d="M3 17v-4M7 19V9M11 21V3M15 19V7M19 17v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+    <div id="scanPill" class="pill hidden"><span class="pill-spinner"></span><span id="scanPillText">scanning</span></div>
+    <button id="vizModeBtn" class="ghost-btn" title="Scene" aria-label="Scene">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
     </button>
-    <button id="rescanBtn" class="icon-btn" title="Rescan library" aria-label="Rescan library">
-      <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <button id="rescanBtn" class="ghost-btn" title="Rescan" aria-label="Rescan">
+      <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
     </button>
   </div>
 </header>
 
 <main id="stage">
-  <div id="flipCard" class="flip-card">
+  <div id="artCard" class="flip-card">
     <div class="flip-inner">
-      <!-- FRONT: the cassette -->
       <div class="flip-face flip-front">
-        <div id="cassette">
-          <div class="shell-screw sw-tl"></div><div class="shell-screw sw-tr"></div>
-          <div class="shell-screw sw-bl"></div><div class="shell-screw sw-br"></div>
-          <div class="cassette-label">
-            <img id="labelArt" alt="" draggable="false">
-            <div class="label-text">
-              <div id="labelTitle" class="label-title">PULSAR MIXTAPE</div>
-              <div class="label-stripes"><i></i><i></i><i></i></div>
-            </div>
-            <div class="label-side">A</div>
-          </div>
-          <div class="tape-window">
-            <svg id="tapeSvg" viewBox="0 0 300 110" preserveAspectRatio="xMidYMid meet">
-              <defs>
-                <radialGradient id="packGrad" cx="0.5" cy="0.5" r="0.5">
-                  <stop offset="0.5" stop-color="#241505"/>
-                  <stop offset="0.72" stop-color="#5a3a0e"/>
-                  <stop offset="0.88" stop-color="#7a4f12"/>
-                  <stop offset="1" stop-color="#2e1d06"/>
-                </radialGradient>
-              </defs>
-              <path id="tapePath" fill="none" stroke="#c98a2e" stroke-width="3" opacity="0.9"/>
-              <circle id="packL" cx="82" cy="50" r="34" fill="url(#packGrad)" stroke="#8a5a18" stroke-width="1"/>
-              <circle id="packR" cx="218" cy="50" r="18" fill="url(#packGrad)" stroke="#8a5a18" stroke-width="1"/>
-              <g id="reelL" class="reel"></g>
-              <g id="reelR" class="reel"></g>
-              <circle cx="120" cy="96" r="6" class="roller"/>
-              <circle cx="180" cy="96" r="6" class="roller"/>
-            </svg>
-          </div>
-          <div class="cassette-holes"><i></i><i></i></div>
-        </div>
+        <img id="artImg" alt="" draggable="false">
+        <div class="art-sheen"></div>
+        <div class="art-edge"></div>
       </div>
-      <!-- BACK: track intel -->
       <div class="flip-face flip-back">
         <div class="intel">
-          <h3 class="intel-title">TRACK INTEL</h3>
+          <h3 class="intel-title">details</h3>
           <dl id="intelList"></dl>
         </div>
       </div>
     </div>
-    <button id="flipBtn" class="icon-btn flip-toggle" title="Flip card" aria-label="Flip card">
-      <svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="rotate(90 12 12)"/></svg>
+    <button id="flipBtn" class="ghost-btn flip-toggle" title="Details" aria-label="Details">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5M12 8v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
     </button>
   </div>
 
-  <div id="vuRow">
-    <svg class="vu" id="vuL" viewBox="0 0 120 66"></svg>
-    <div id="nowPlaying">
-      <div id="npTitle" class="np-title">—</div>
-      <div id="npArtist" class="np-artist">insert tape // tap a track</div>
-    </div>
-    <svg class="vu" id="vuR" viewBox="0 0 120 66"></svg>
+  <div id="nowPlaying">
+    <h1 id="npTitle" class="np-title">—</h1>
+    <div id="npArtist" class="np-artist">choose a track</div>
   </div>
 
   <div id="seekRow">
     <span id="tCur" class="time">0:00</span>
-    <div id="seekBar" class="seek-bar"><div class="seek-ticks"></div><div id="seekFill" class="seek-fill"></div><div id="seekThumb" class="seek-thumb"></div></div>
+    <div id="seekBar" class="seek-bar"><div id="seekFill" class="seek-fill"></div><div id="seekThumb" class="seek-thumb"></div></div>
     <span id="tDur" class="time">0:00</span>
   </div>
 
   <div id="transport">
-    <button id="shuffleBtn" class="hw-btn hw-small" title="Shuffle" aria-label="Shuffle">
-      <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <button id="shuffleBtn" class="ghost-btn t-side" title="Shuffle" aria-label="Shuffle">
+      <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
     </button>
-    <button id="prevBtn" class="hw-btn hw-mid" title="Previous" aria-label="Previous">
-      <svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16zM5 19V5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></svg>
+    <button id="prevBtn" class="ghost-btn t-mid" title="Previous" aria-label="Previous">
+      <svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16zM5 19V5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></svg>
     </button>
     <button id="playBtn" aria-label="Play / pause">
-      <svg id="ledRing" viewBox="0 0 100 100">
-        <circle class="ring-track" cx="50" cy="50" r="46"/>
-        <circle id="ringProg" class="ring-prog" cx="50" cy="50" r="46"/>
+      <svg id="playRing" viewBox="0 0 100 100">
+        <circle class="ring-track" cx="50" cy="50" r="47"/>
+        <circle id="ringProg" class="ring-prog" cx="50" cy="50" r="47"/>
       </svg>
-      <span class="hw-cap">
-        <svg id="playGlyph" viewBox="0 0 24 24">
-          <path id="glyphPlay" d="M8 5v14l11-7z"/>
-          <g id="glyphPause"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g>
-        </svg>
-      </span>
+      <svg id="playGlyph" viewBox="0 0 24 24">
+        <path id="glyphPlay" d="M9 5.5v13l10.5-6.5z"/>
+        <g id="glyphPause"><rect x="7.5" y="5.5" width="3" height="13" rx="1.2"/><rect x="13.5" y="5.5" width="3" height="13" rx="1.2"/></g>
+      </svg>
     </button>
-    <button id="nextBtn" class="hw-btn hw-mid" title="Next" aria-label="Next">
-      <svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></svg>
+    <button id="nextBtn" class="ghost-btn t-mid" title="Next" aria-label="Next">
+      <svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/></svg>
     </button>
-    <button id="repeatBtn" class="hw-btn hw-small" title="Repeat" aria-label="Repeat">
-      <svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4M21 13v3a2 2 0 0 1-2 2H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <button id="repeatBtn" class="ghost-btn t-side" title="Repeat" aria-label="Repeat">
+      <svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4M21 13v3a2 2 0 0 1-2 2H3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
     </button>
-    <div id="volKnobWrap">
-      <div id="volKnob" title="Volume">
-        <div class="knob-face"><div class="knob-mark"></div></div>
-      </div>
-      <span class="knob-label">VOL</span>
-    </div>
   </div>
 </main>
 
+<div id="volStrip"><div class="vol-glow"></div><div class="vol-dot"></div></div>
+<div id="hud"></div>
+
 <nav id="dock">
-  <button class="dock-btn active" data-panel="library">
-    <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 9l12-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="2" fill="none"/></svg>
-    <span>Shelf</span></button>
-  <button class="dock-btn" data-panel="fx">
-    <svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-    <span>Console</span></button>
-  <button class="dock-btn" data-panel="queue">
-    <svg viewBox="0 0 24 24"><path d="M3 6h13M3 12h13M3 18h9M17 15l3 3 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-    <span>Reel</span></button>
+  <button class="dock-btn active" data-panel="library">library</button>
+  <span class="dock-sep">·</span>
+  <button class="dock-btn" data-panel="fx">studio</button>
+  <span class="dock-sep">·</span>
+  <button class="dock-btn" data-panel="queue">queue</button>
 </nav>
 
 <section id="sheet" class="sheet">
@@ -148,7 +101,7 @@
 
   <div id="panel-library" class="panel active">
     <div class="lib-tools">
-      <input id="searchBox" type="search" placeholder="grep the shelf…" autocomplete="off">
+      <input id="searchBox" type="search" placeholder="search" autocomplete="off">
       <select id="sortSel">
         <option value="artist">artist</option><option value="album">album</option>
         <option value="title">title</option><option value="recent">recent</option>
@@ -160,31 +113,31 @@
 
   <div id="panel-fx" class="panel">
     <div class="fx-block">
-      <div class="fx-head"><h3>EQUALIZER</h3><button id="eqReset" class="mini-btn">reset</button></div>
+      <div class="fx-head"><h3>equalizer</h3><button id="eqReset" class="mini-btn">reset</button></div>
       <div id="eqWrap"><canvas id="eqCurve"></canvas><div id="eqBands"></div></div>
     </div>
     <div class="fx-block">
-      <div class="fx-head"><h3>SPATIAL RADAR</h3><button id="spaceReset" class="mini-btn">center</button></div>
+      <div class="fx-head"><h3>sound field</h3><button id="spaceReset" class="mini-btn">center</button></div>
       <div class="space-row">
-        <div id="spacePad"><div class="radar-sweep"></div><div id="spaceDot"></div><span class="pad-label pl-t">FRONT</span><span class="pad-label pl-b">BACK</span><span class="pad-label pl-l">L</span><span class="pad-label pl-r">R</span></div>
+        <div id="spacePad"><div id="spaceDot"></div><span class="pad-label pl-t">front</span><span class="pad-label pl-b">back</span><span class="pad-label pl-l">L</span><span class="pad-label pl-r">R</span></div>
         <div class="space-sliders">
-          <label class="fx-label">REVERB<input id="reverbSlider" type="range" min="0" max="100" value="0"></label>
-          <label class="fx-label">WIDTH<input id="widthSlider" type="range" min="0" max="100" value="50"></label>
+          <label class="fx-label">reverb<input id="reverbSlider" type="range" min="0" max="100" value="0"></label>
+          <label class="fx-label">width<input id="widthSlider" type="range" min="0" max="100" value="50"></label>
         </div>
       </div>
     </div>
     <div class="fx-block">
-      <div class="fx-head"><h3>TAPE SPLICE</h3></div>
+      <div class="fx-head"><h3>transitions</h3></div>
       <div class="xf-row">
         <label class="switch"><input id="xfToggle" type="checkbox"><span class="switch-track"><span class="switch-thumb"></span></span><span class="switch-text">crossfade</span></label>
-        <label class="fx-label xf-len">LENGTH <span id="xfVal">4s</span><input id="xfSlider" type="range" min="1" max="12" value="4"></label>
+        <label class="fx-label xf-len">length <span id="xfVal">4s</span><input id="xfSlider" type="range" min="1" max="12" value="4"></label>
       </div>
-      <p class="fx-note">off = gapless splice · on = equal-power blend between decks</p>
+      <p class="fx-note">off — gapless splice · on — equal-power blend</p>
     </div>
   </div>
 
   <div id="panel-queue" class="panel">
-    <div class="fx-head"><h3>ON THE REEL</h3><button id="clearQueue" class="mini-btn">clear</button></div>
+    <div class="fx-head"><h3>up next</h3><button id="clearQueue" class="mini-btn">clear</button></div>
     <div id="queueList" class="track-list"></div>
   </div>
 </section>
