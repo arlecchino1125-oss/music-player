@@ -1,6 +1,7 @@
 // PULSAR // server — zero-framework HTTP core.
 // Static UI + JSON API + HTTP Range streaming + Server-Sent Events for live scan progress.
 import http from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { createReadStream, existsSync, statSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -133,7 +134,15 @@ if (!hasAudio) {
 }
 
 server.listen(PORT, () => {
-  console.log(`\n  ⚡ PULSAR engine online → http://localhost:${PORT}`);
+  console.log(`\n  ⭕ KIAI engine online → http://localhost:${PORT}`);
+  // print LAN URLs so phones on the same Wi-Fi can connect directly
+  for (const addrs of Object.values(networkInterfaces())) {
+    for (const a of addrs || []) {
+      if (a.family === 'IPv4' && !a.internal) {
+        console.log(`  📱 on your phone (same Wi-Fi) → http://${a.address}:${PORT}`);
+      }
+    }
+  }
   console.log(`  ♫ library root: ${MUSIC_DIR}\n`);
   runScan();
 });
